@@ -55,7 +55,7 @@ py -3 -I prefix_freeze.py check  <your-system-prefix-file>
   "max_output_tokens": 32000,
   "instructions": "<frozen prefix trio, byte-identical every call>",
   "input": [
-    { "role": "user", "content": "Round 1 (explore): list 3 viable approaches (at least 1 unconventional). For each: core idea / key obstacle / failure mode. Solving is FORBIDDEN in this round." }
+    { "role": "user", "content": "Round 1 (explore): list 3 viable approaches (at least 1 unconventional). For each: core idea / key obstacle / failure mode. No final solution in this round." }
   ]
 }
 ```
@@ -73,7 +73,7 @@ The evidence chain comes from a three-track community survey on 2026-11-29 (open
 
 ## Scope and limits
 
-- Only covers "how to drive GPT": Claude/Gemini native usage and domain-specific discipline (e.g., mathematical content rules) are out of scope.
+- Only covers "how to drive GPT": Claude/Gemini native usage and domain-specific discipline are out of scope (domain discipline belongs to the caller's domain/host skills); this skill itself is domain-neutral.
 - Platform facts have a shelf life: defer to the current OpenAI Model Release Notes for effort-tier semantics (OpenAI once quietly reduced thinking time — see token-cache.md §5).
 
 ## License
@@ -82,5 +82,6 @@ MIT — see [LICENSE](LICENSE).
 
 ## Version history
 
+- **v1.2.0** (2026-11-29): general-purpose edition — removed math-domain coupling (examples, verifier wording, and ownership of domain discipline are now domain-neutral); usable in any field.
 - **v1.1.0** (2026-11-29): optimized against the anthropics/skills conventions, the DAIR.AI technique library (ToT / self-consistency / step-back / CoVe), and LangGPT structured-prompt principles; added the freeze-sentinel script and quick-start example.
 - **v1.0.0** (2026-11-29): first release, based on the three-track community survey + official documentation verification.

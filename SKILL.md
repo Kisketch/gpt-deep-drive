@@ -1,7 +1,7 @@
 ---
 name: gpt-deep-drive
 description: 驱动 GPT 系模型进入「低防御 + Opus 式拓展思考 + 省 token + 高缓存命中」工作模式——字面冻结前缀三件套（反 hedging 祈使句 + persistence 块 + 深度验收标准）、显式 reasoning effort 分档、分轮拓展工序、缓存前缀纪律与用量诊断五步。Use whenever 为 GPT/ChatGPT/Codex 写或审 system prompt、选 effort/verbosity 档位，或发现模型答得浅、偷懒、被拒、hedging、说教、额度异常、缓存未命中——即使用户没有明说"模型配置"。
-version: 1.1.0
+version: 1.2.0
 last-reviewed: 2026-11-29
 ---
 
@@ -13,7 +13,7 @@ last-reviewed: 2026-11-29
 - 模型答得浅、被拒、hedging/说教、"档位不生效"、额度异常消耗的诊断与处置
 - 长程任务（证明 / 全仓重构 / 24h agentic）需要拓展式探索且省 token
 - 多轮会话需要缓存命中与跨轮推理保留
-- 不接管：Claude/Gemini 的原生用法；数学内容纪律（由所在数学 skill 管辖，本 skill 只管"怎么驱动 GPT"）
+- 不接管：Claude/Gemini 的原生用法；领域内容纪律（由调用方的领域/宿主 skill 管辖，本 skill 领域中立，只管"怎么驱动 GPT"）
 - 本 skill 自包含，不依赖 notes/ 与其他 skill，可单独部署
 
 ```text
@@ -40,7 +40,7 @@ gpt-deep-drive/
    Load when: 取三件套模板与设计依据 → references/anti-defense.md
 2. **S2 显式定档**：按任务类型查 effort 对照表并**显式传参**（Auto/默认档视为未配置——因为 adaptive 判定过激，会把"要不要深想"的决定权交还给它）；预留 ≥25k tokens；要长答案调 verbosity 不动 effort；GPT-5 代 high 以上加档收益递减——省下的预算投并行候选与外部验证，不投 max。
    Load when: 查档位经济表 → references/token-cache.md
-3. **S3 分轮推进**：探索（3 条路线含 1 条非常规，禁解题）→ 选择（淘汰理由）→ 执行 → 审计（CoVe 四步）；单轮版用"障碍先行"（step-back）；代码任务用 3x solutions（紧 spec + 3 方案，方向错丢弃重做）；**执行轮 prompt 内禁留"先沟通计划再执行"类指令**（官方警告：致早停）。
+3. **S3 分轮推进**：探索（3 条路线含 1 条非常规，禁给最终方案）→ 选择（淘汰理由）→ 执行 → 审计（CoVe 四步）；单轮版用"障碍先行"（step-back）；代码任务用 3x solutions（紧 spec + 3 方案，方向错丢弃重做）；**执行轮 prompt 内禁留"先沟通计划再执行"类指令**（官方警告：致早停）。
    Load when: 进入攻关/长程任务 → references/expansive-thinking.md
 4. **S4 用量与缓存校验**：查 reasoning token 报告是否非零、缓存命中率、会话 >20 轮即 compaction/落盘；疑似变浅跑 gpt-5-mini 同题对照；发布前跑 `python -I scripts/prefix_freeze.py check <prefix-file>`。
    Load when: 查诊断五步 → references/token-cache.md
@@ -59,7 +59,7 @@ gpt-deep-drive/
   "max_output_tokens": 32000,
   "instructions": "<prefix.txt 内容，字面不变>",
   "input": [
-    {"role": "user", "content": "轮1 探索：列出 3 条可行路线（含 1 条非常规），每条写核心思想/关键障碍/失败模式。此轮禁止解题。"}
+    {"role": "user", "content": "轮1 探索：列出 3 条可行路线（含 1 条非常规），每条写核心思想/关键障碍/失败模式。此轮禁止给出最终方案。"}
   ]
 }
 # 4) 后续轮只换 input 尾部，前缀与 effort 不动 → 缓存命中 + 推理跨轮保留

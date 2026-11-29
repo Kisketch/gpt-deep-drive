@@ -53,7 +53,7 @@ py -3 -I prefix_freeze.py check  <你的 system 前缀文件>
   "max_output_tokens": 32000,
   "instructions": "<三件套前缀，字面不变>",
   "input": [
-    { "role": "user", "content": "轮1 探索：列出 3 条可行路线（含 1 条非常规），每条写核心思想/关键障碍/失败模式。此轮禁止解题。" }
+    { "role": "user", "content": "轮1 探索：列出 3 条可行路线（含 1 条非常规），每条写核心思想/关键障碍/失败模式。此轮禁止给出最终方案。" }
   ]
 }
 ```
@@ -71,7 +71,7 @@ py -3 -I prefix_freeze.py check  <你的 system 前缀文件>
 
 ## 范围与边界
 
-- 只管"怎么驱动 GPT"：不接管 Claude/Gemini 原生用法与具体领域纪律（数学内容纪律由所在数学 skill 管辖）
+- 只管"怎么驱动 GPT"：不接管 Claude/Gemini 原生用法与具体领域纪律（领域纪律由调用方的领域/宿主 skill 管辖）；本 skill 领域中立，任何领域通用
 - 平台事实有保质期：档位口径以当次 OpenAI Model Release Notes 为准（官方曾悄悄下调思考时间，见 token-cache.md §5）
 
 ## 许可协议
@@ -80,5 +80,6 @@ MIT——见 [LICENSE](LICENSE)。
 
 ## 版本
 
+- **v1.2.0**（2026-11-29）：通用版——去除数学域耦合（示例、验证器与纪律归属表述全部领域中立化），任何领域可用
 - **v1.1.0**（2026-11-29）：按 anthropics/skills 规范、DAIR.AI 方法库（ToT/self-consistency/step-back/CoVe）、LangGPT 结构化原则优化；新增冻结哨兵脚本与快装示例
 - **v1.0.0**（2026-11-29）：首版，基于三线社区调研 + 官方文档核实
