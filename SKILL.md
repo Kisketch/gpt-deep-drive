@@ -13,7 +13,7 @@ last-reviewed: 2026-11-29
 - 模型答得浅、被拒、hedging/说教、"档位不生效"、额度异常消耗的诊断与处置
 - 长程任务（证明 / 全仓重构 / 24h agentic）需要拓展式探索且省 token
 - 多轮会话需要缓存命中与跨轮推理保留
-- 不接管：Claude/Gemini 的原生用法；领域内容纪律（由调用方的领域/宿主 skill 管辖，本 skill 领域中立，只管"怎么驱动 GPT"）
+- 不接管：Claude/Gemini 的原生用法；领域内容纪律（由调用方的领域/宿主 skill 管辖，本 skill 领域中立，只管"怎么驱动 GPT"）；**厂商中立通用版见姊妹 skill `llm-deep-drive`（github.com/Kisketch/llm-deep-drive），本 skill 是其 GPT 专深特例**
 - 本 skill 自包含，不依赖 notes/ 与其他 skill，可单独部署
 
 ```text

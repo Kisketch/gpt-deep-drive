@@ -74,6 +74,7 @@ The evidence chain comes from a three-track community survey on 2026-11-29 (open
 ## Scope and limits
 
 - Only covers "how to drive GPT": Claude/Gemini native usage and domain-specific discipline are out of scope (domain discipline belongs to the caller's domain/host skills); this skill itself is domain-neutral.
+- For the **vendor-neutral edition** (works across GPT/Claude/Gemini), see the sibling repo [llm-deep-drive](https://github.com/Kisketch/llm-deep-drive).
 - Platform facts have a shelf life: defer to the current OpenAI Model Release Notes for effort-tier semantics (OpenAI once quietly reduced thinking time — see token-cache.md §5).
 
 ## License

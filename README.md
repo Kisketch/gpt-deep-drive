@@ -72,6 +72,7 @@ py -3 -I prefix_freeze.py check  <你的 system 前缀文件>
 ## 范围与边界
 
 - 只管"怎么驱动 GPT"：不接管 Claude/Gemini 原生用法与具体领域纪律（领域纪律由调用方的领域/宿主 skill 管辖）；本 skill 领域中立，任何领域通用
+- **跨厂商通用版**（GPT/Claude/Gemini 全适用）见姊妹仓库 [llm-deep-drive](https://github.com/Kisketch/llm-deep-drive)
 - 平台事实有保质期：档位口径以当次 OpenAI Model Release Notes 为准（官方曾悄悄下调思考时间，见 token-cache.md §5）
 
 ## 许可协议
