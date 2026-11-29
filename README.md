@@ -1,0 +1,81 @@
+# gpt-deep-drive
+
+**驱动 GPT 系模型进入「低防御 + Opus 式拓展思考 + 省 token + 高缓存命中」工作模式的 Agent Skill。**
+
+> Drive GPT-family models into a **low-defensiveness, Opus-style expansive-thinking, token-thrifty, cache-friendly** operating mode.
+
+一个自包含的 [Agent Skill](https://github.com/anthropics/skills)（SKILL.md + references + scripts），兼容 ZCode / Claude Code 等 skill 发现机制，也可把 references 里的模板直接当 prompt 工程手册用。
+
+## 它解决什么
+
+| 痛点 | 本 skill 的解法 |
+|---|---|
+| GPT 防御性过高（过度拒绝 / hedging / 说教 / 免责声明轰炸） | 字面冻结的 system 前缀三件套 + 被拒三级分流处置（语气级 / 意图误判级 prompt 可解，**分类器级拦截按事故处理**，调 prompt 无效） |
+| 拓展式思考不如 Claude Opus（秒答浅答、不探索分支） | 分轮工序（探索→选择→执行→CoVe 审计）+ 障碍先行（step-back）+ 3x solutions + self-consistency 裁决——把"思考深度"从模型自觉变成工序规定 |
+| 额度爆炸 / 答得浅 | effort 档位经济表（low 档证明类大幅掉分、high 是甜点、max 仅 eval 证明收益时用）+ verbosity/effort 分离 + compaction 阈值 |
+| prompt cache 命中率低 | 前缀字面冻结纪律 + 变量后置 + 冻结哨兵脚本 + 24h cache retention + 并行候选共享前缀 |
+
+## 结构
+
+```text
+gpt-deep-drive/
+├── SKILL.md                      工作流 S1–S5 + 检查点 CP1–CP5 + 快装示例
+├── references/
+│   ├── anti-defense.md           低防御配置、三件套全文模板、被拒分流处置
+│   ├── expansive-thinking.md     分轮制、技术谱系映射（ToT/self-consistency/step-back/CoVe）、失效点
+│   └── token-cache.md            effort 经济表、缓存前缀纪律、用量诊断五步
+└── scripts/
+    └── prefix_freeze.py          前缀冻结哨兵（SHA256，零依赖）
+```
+
+## 快速上手
+
+**部署为 skill**（ZCode / Claude Code）：
+
+```bash
+cp -r gpt-deep-drive ~/.agents/skills/    # 或 <project>/.agents/skills/
+```
+
+**部署后立冻结哨兵**：
+
+```bash
+py -3 -I prefix_freeze.py freeze <你的 system 前缀文件>
+# 每次 API 调用批量发布前：
+py -3 -I prefix_freeze.py check  <你的 system 前缀文件>
+```
+
+**API 调用最小骨架**（显式 effort——GPT-5.1 起 API 默认 `none`，不传 = 零推理）：
+
+```json
+{
+  "model": "gpt-5.2",
+  "reasoning": { "effort": "high", "context": "all_turns" },
+  "max_output_tokens": 32000,
+  "instructions": "<三件套前缀，字面不变>",
+  "input": [
+    { "role": "user", "content": "轮1 探索：列出 3 条可行路线（含 1 条非常规），每条写核心思想/关键障碍/失败模式。此轮禁止解题。" }
+  ]
+}
+```
+
+后续轮只换 `input` 尾部，前缀与 effort 不动——缓存命中 + 推理跨轮保留。
+
+## 四条机制事实（依据，2026-11-29 核实）
+
+1. **防御性是内建的**：官方 safe completions 方法论自认"模型靠多拒绝显安全"；GPT-5.2 系统卡自曝 Thinking 档因拒答增加致评测降分。
+2. **effort 只是 tuning knob**（官方 Reasoning Best Practices 原文）：质量主要来自工序结构而非档位。
+3. **verbosity 与 effort 是独立参数**：答案长短与思考深浅分开调。
+4. **缓存即前缀**：GPT-6+ 调 effort/工具不破缓存；改前缀一字 = 全量重算；`reasoning.context=all_turns`（GPT-5.6+ 默认）使分轮中间推理跨轮保留。
+
+证据链为 2026-11-29 三线社区调研（GitHub openai/codex issues、community.openai.com、Reddit/HN/中文社区）+ OpenAI 官方文档逐条核实，出处 URL 内嵌于 references 各条目。
+
+## 范围与边界
+
+- 只管"怎么驱动 GPT"：不接管 Claude/Gemini 原生用法与具体领域纪律（数学内容纪律由所在数学 skill 管辖）
+- 平台事实有保质期：档位口径以当次 OpenAI Model Release Notes 为准（官方曾悄悄下调思考时间，见 token-cache.md §5）
+- 无 LICENSE——如需公开分发请自行添加许可协议
+
+## 版本
+
+- **v1.1.0**（2026-11-29）：按 anthropics/skills 规范、DAIR.AI 方法库（ToT/self-consistency/step-back/CoVe）、LangGPT 结构化原则优化；新增冻结哨兵脚本与快装示例
+- **v1.0.0**（2026-11-29）：首版，基于三线社区调研 + 官方文档核实
