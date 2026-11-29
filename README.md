@@ -73,7 +73,10 @@ py -3 -I prefix_freeze.py check  <你的 system 前缀文件>
 
 - 只管"怎么驱动 GPT"：不接管 Claude/Gemini 原生用法与具体领域纪律（数学内容纪律由所在数学 skill 管辖）
 - 平台事实有保质期：档位口径以当次 OpenAI Model Release Notes 为准（官方曾悄悄下调思考时间，见 token-cache.md §5）
-- 无 LICENSE——如需公开分发请自行添加许可协议
+
+## 许可协议
+
+MIT——见 [LICENSE](LICENSE)。
 
 ## 版本
 

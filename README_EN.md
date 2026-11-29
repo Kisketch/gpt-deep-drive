@@ -75,7 +75,10 @@ The evidence chain comes from a three-track community survey on 2026-11-29 (open
 
 - Only covers "how to drive GPT": Claude/Gemini native usage and domain-specific discipline (e.g., mathematical content rules) are out of scope.
 - Platform facts have a shelf life: defer to the current OpenAI Model Release Notes for effort-tier semantics (OpenAI once quietly reduced thinking time — see token-cache.md §5).
-- No LICENSE yet — add one before public redistribution.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Version history
 
