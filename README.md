@@ -1,8 +1,8 @@
 # gpt-deep-drive
 
-**驱动 GPT 系模型进入「低防御 + Opus 式拓展思考 + 省 token + 高缓存命中」工作模式的 Agent Skill。**
+中文 | [English](README_EN.md)
 
-> Drive GPT-family models into a **low-defensiveness, Opus-style expansive-thinking, token-thrifty, cache-friendly** operating mode.
+**驱动 GPT 系模型进入「低防御 + Opus 式拓展思考 + 省 token + 高缓存命中」工作模式的 Agent Skill。**
 
 一个自包含的 [Agent Skill](https://github.com/anthropics/skills)（SKILL.md + references + scripts），兼容 ZCode / Claude Code 等 skill 发现机制，也可把 references 里的模板直接当 prompt 工程手册用。
 
