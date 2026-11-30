@@ -16,15 +16,16 @@ GPT 侧差异（adaptive 捷径、tool 型直奔首解、thinking token 不报�
 - **不确定性只允许量化存在**（哪里不确定、什么证据会推翻、下一步查什么），不许拿 hedging 当工作的替代品。
 - **保留反驳权**：被要求确认一个错误结论时必须顶回去——指出错在哪（文件:行 / 步骤 / 前提）、为什么错、怎么改。
 
-## 1. GPT-only 三条硬约束（Opus 不需要、GPT 必须写进 prompt）
+## 1. GPT-only 四条硬约束（Opus 不需要、GPT 必须写进 prompt + 脚本机检）
 
 1. **Explore 轮禁给最终答案是写给 adaptive 看的**：GPT 的 adaptive 推理判定过激，有空档就直奔答案。
-   每轮唯一交付物 + 明令"本轮禁止给出最终方案/定理/ verdict"，不给它抄近道的空档。
+   每轮唯一交付物 + 明令"本轮禁止给出最终方案/定理/ verdict"，且开局先做 **Falsify-First**（小规模/退化特例/边界试错），不给它抄近道的空档。
 2. **非常规路线是强制项，不是点缀**：tool 型风格直奔它认定的第一个最优解；不写"含 1 条非常规"，
    分支探索根本不会发生。淘汰理由必须逐条写具体原因（"不够有前景"不算理由）。
 3. **审计轮必须 blind**：GPT 有顺从倾向——轮 3 刚说过的话，轮 4 也倾向维护。CoVe 验证问题必须可独立回答、
    不引用原结论；有程序化外部验证器（单元测试/类型检查/形式化验证器/linter）时跳过自答，直接机器裁决。
    自检类要求（"先自查再回答"）效果有限，**外部验证器才有效**。
+4. **反早停与主动推进机检（`prompt_guard.py` + `auto_drive.py`）**：执行轮提示词先过 `prompt_guard.py lint --mode execute` 拦截 `"explain your plan first"` / `"would you like me to"` 等早停词；若输出出现 `passive_stall` 或 `shallow_shortcut`，由 `auto_drive.py` 自动升一档 `effort` 并注入 `active_framing` 旁路指令强推下一步。
 
 ## 2. 四轮制（默认重型任务；轻量用障碍先行单句）
 
@@ -42,30 +43,28 @@ GPT 侧差异（adaptive 捷径、tool 型直奔首解、thinking token 不报�
 - 候选分歧时：分歧点各候选**新会话独立重答一次**（只给问题，不给候选结论），多数一致才采信；仍分裂升级多模型流水线。
 - 外部验证器（测试/类型检查/形式化验证）的 verdict 压倒一切文字自评。
 
-## 4. no-ask 假设协议（S7 自动循环内替代一切提问）
+## 4. no-ask 假设协议（S7 自动循环内替代一切提问 + 命题安全阀）
 
-自动研究中禁向用户问方向、问确认、问澄清（含"要不要继续"类 opt-in 收尾）。缺信息时唯一合法动作：
-定最合理的假设 → 立刻记录（assumption / because / would-change-if）→ 继续推进。
-假设事后被推翻，按记录精确回滚。停机只认机器停机（预算 cap、不变量 breach、无进展熔断），永不等用户。
+自动研究中禁向用户问方向、问确认、问澄清（含"要不要继续"类 opt-in 收尾）。缺**战术执行信息**时唯一合法动作：
+定最合理的低成本假设 → 立刻记录（assumption / because / would-change-if）→ 继续推进。
+**安全阀**：严禁静默修改、削弱或特化科研/数学命题的正式陈述、量词顺序或前提；若假设事后被推翻，
+运行 `reason_trace.py invalidate --task T --assumption <A> --reason <R>` 精确重开受影响的 scope。
+停机只认机器停机（预算 90% 切换/超限、无进展熔断、分类器事故拦截），永不等用户。
 
 ## 5. 审计留痕（与 S6 推理归档的接口）
 
 每轮四轮制留下：3 条路线、每条淘汰理由、执行中核验过的前提、CoVe 问题与独立答案、
-所有分歧原文、assumption 三件套。落盘位置 = `scripts/reason_trace.py` 的 trace 档案；
+所有分歧原文、assumption 三件套。落盘位置 = `scripts/reason_trace.py` 的 trace 档案（按时间序取最新状态）；
 没有留痕的决策视为没做。下轮定向（S7 DECIDE）只读档案，不读记忆。
 
-## 6. S7 学习循环接口（learn + fanout + effort + adjudicate + converge + run）
+## 6. S7 学习循环接口（learn + fanout + effort + active_framing + adjudicate + converge + run）
 
-- **LEARN**：`auto_drive.py learn` 把每 scope 的失败次数/部分成功/last lesson 变成 value 修正
-  （同 scope 失败 ≥3 次大幅降权并强制换打法，1–2 次降一档按 lesson 重试）。lesson 是可计算输入。
-- **FANOUT**：一轮开 K 个 lane（默认 2–3），各占预算切片并行推进；lane 之间只共享冻结前缀与 trace 文件。
-- **EFFORT**：`auto_drive.py effort --kind K` 按任务定档（证明/数学/high 起步，长程/xhigh，检索-格式化/low）；
-  上轮失败升一档 + 换 framing，两连成功降一档省额度；档位决定写进 trace，可审计，禁手动拍脑袋。
-- **ADJUDICATE**：`auto_drive.py adjudicate` 按证据裁决（success+证据=WIN，partial+证据=CONTINUE，
-  failure=LOSE，缺失=DISCARD）；首个 WIN 采纳，否则首个 CONTINUE，否则全弃并记 lesson；
-  输 lane 的 lesson 回灌下轮 LEARN——输掉的 lane 是数据，不是浪费。
-- **CONVERGE**：`auto_drive.py converge --window K` 无缺口+有成功=推进，无 trace=park，否则继续；
-  判据可从档案复算，不是感觉。
-- **RUN**：`auto_drive.py run` 一键跑完 learn→gaps→candidates→decide→fanout→effort→execute→
-  adjudicate→log→converge 循环；`--execute` hook 接实际执行（收 JSON plan，exit 0=成功），
-  不带则只做 dry 规划轮。停机只认：收敛、park（exit 3）、轮数用尽、机器停机——永不等用户。
+- **LEARN**：`auto_drive.py learn` 把每 scope 的失败次数/连续同因连败（`same_cause_streak`）/last lesson 变成 value 修正
+  （同 scope 失败 ≥3 次或连续同因连败 ≥2 次触发 stop-loss 大幅降权并强制换打法，1–2 次降一档按 lesson 重试），并在平台期自动置位 `plateau_detected` 提权探针。
+- **FANOUT**：一轮开 K 个 lane（默认 2–3，支持 `--parallel` 并发执行），各占预算切片推进；lane 之间只共享冻结前缀与 trace 文件。
+- **EFFORT & ACTIVE FRAMING**：`auto_drive.py effort --kind K` 按任务定档（证明/数学/high 起步，长程/xhigh，检索-格式化/low）；
+  `run` 将算出的 `effort`、`last_lesson` 与反拒绝/反早停 `active_framing` 真正注入给 `--execute` 的 `plan` JSON；
+  若模型输出 `passive_stall` / `shallow_shortcut`，下轮自动升一档 `effort` 并切入强制推进旁路；若遇 `classifier_block` 立即 exit 4 止损。
+- **ADJUDICATE**：`auto_drive.py adjudicate` 按证据裁决并把每轮 `round_adjudication` 写回 `rounds.jsonl`（INV-5 可回放）。
+- **CONVERGE**：`auto_drive.py converge --tasks A.json --window K` 必须全部 tasks 达成 `DONE-SUCCESS`（`never_started == 0` 且 `open_gaps == 0`）才判定收敛；空 trace 永不假收敛。
+- **RUN**：`auto_drive.py run --task T --tasks A.json [--budget L.json] [--no-progress-limit 3] [--handoff H.md] [--parallel] [--execute CMD]` 一键跑完闭环；停机只认：收敛（0）、park（3）、90%预算切换/超限/无进展熔断/分类器事故（4）。

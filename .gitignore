@@ -1,1 +1,4 @@
 .mimosa/
+__pycache__/
+*.pyc
+*.lock

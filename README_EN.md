@@ -26,9 +26,12 @@ gpt-deep-drive/
 │   ├── independent-thinking-gpt.md  GPT-side independent-thinking protocol (stance layer: anti-sycophancy / anti-anchoring / mandatory elimination reasons)
 │   └── token-cache.md            Effort economics, cache prefix discipline, five-step usage diagnostics
 └── scripts/
-    ├── prefix_freeze.py          Prefix freeze sentinel (SHA256, zero dependencies)
-    ├── reason_trace.py           Reasoning archive: start/step/done/skip/report/gaps (what ran, what worked, what is untouched)
-    └── auto_drive.py             Auto-research: learn/effort/fanout/adjudicate/converge/run (no-ask loop, exit 3 = park)
+    ├── prefix_freeze.py          Byte-exact prefix freeze sentinel (SHA256, zero dependencies)
+    ├── prompt_guard.py           Anti-defense & anti-passivity engine (lint / build-payload / triage-output)
+    ├── reason_trace.py           Reasoning archive: start/step/done/skip/invalidate/report/gaps
+    └── auto_drive.py             Proactive auto-research: learn/effort+active_framing/fanout/adjudicate/converge/run
+tests/
+└── test_suite.py                 Zero-dependency unittest suite (py -3 -I -m unittest discover -s tests -v)
 ```
 
 ## Quick start
@@ -49,16 +52,17 @@ py -3 -I prefix_freeze.py check  <your-system-prefix-file>
 
 (On Linux/macOS, use `python3 -I` instead of `py -3 -I`.)
 
-**Minimal API skeleton** (explicit effort — since GPT-5.1 the API defaults `reasoning.effort` to `none`; omitting it means zero reasoning):
+**Minimal API skeleton** (explicit `reasoning.effort` and `text.verbosity` — since GPT-5.1 the API defaults `reasoning.effort` to `none`; omitting it means zero reasoning):
 
 ```json
 {
   "model": "gpt-5.2",
   "reasoning": { "effort": "high", "context": "all_turns" },
+  "text": { "verbosity": "medium" },
   "max_output_tokens": 32000,
-  "instructions": "<frozen prefix trio, byte-identical every call>",
+  "instructions": "<frozen research-proactive prefix trio, linted by prompt_guard.py>",
   "input": [
-    { "role": "user", "content": "Round 1 (explore): list 3 viable approaches (at least 1 unconventional). For each: core idea / key obstacle / failure mode. No final solution in this round." }
+    { "role": "user", "content": "Round 1 (explore ONLY): name the key obstacle in 1 sentence + run a small falsification probe, then list 3 orthogonal routes (1 unconventional) with core idea / blocking lemma / falsification test / failure mode. No final solution in this round." }
   ]
 }
 ```
@@ -86,6 +90,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Version history
 
+- **v1.5.0** (2026-11-30): anti-defense & proactive execution hardening — new `scripts/prompt_guard.py` (early-stop / cache-drift / bloat `lint`, `build-payload` with `text.verbosity` & Astra/Sol `none` rejection, and `triage-output` auto-classifying `classifier_block` / `intent_refusal` / `passive_stall` / `tone_hedging` / `shallow_shortcut` with drop-in bypass prompts); `auto_drive.py` fixes empty-trace false convergence, injects `effort`, `last_lesson`, and `active_framing` into `plan` JSON, auto-escalates effort & bypass framing on passive stalls, hard-stops on classifier blocks (exit 4), and adds `--budget` 90% switch / no-progress breaker / `--parallel` / `--handoff`; `reason_trace.py` uses chronological latest state + `invalidate`; `prefix_freeze.py` uses byte-exact SHA256; prefix trio gains authorized-research framing and formal-statement safety valve; added `tests/test_suite.py`.
 - **v1.4.0** (2026-11-30): auto-research reinforcement — `auto_drive.py` gains learn (fail counts → value deltas) / fanout (K-lane concurrency) / effort (task-adaptive tiering) / adjudicate (evidence verdicts) / converge (recomputable stop rule) / run (one-command loop driver); S7 and protocol §6 synced; SKILL 1.3.0 → 1.4.0.
 - **v1.3.0** (2026-11-30): independent thinking + reasoning archive + auto-research — new GPT-side independent-thinking protocol (stance layer), `reason_trace.py` reasoning archive (six-state coverage), `auto_drive.py` no-ask auto-direction loop (S7); description gains Do-NOT exclusions; workflow S1–S5 → S1–S7, checkpoints CP1–CP5 → CP1–CP7.
 - **v1.2.0** (2026-11-29): general-purpose edition — removed math-domain coupling (examples, verifier wording, and ownership of domain discipline are now domain-neutral); usable in any field.

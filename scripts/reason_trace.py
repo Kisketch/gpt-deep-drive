@@ -13,12 +13,13 @@ Usage (run with -I to isolate from workspace modules; default archive reason_tra
   python -I reason_trace.py done  --task T --scope S [--round R]
       --outcome success|failure|partial --evidence E [--lesson L] [--detail D]
   python -I reason_trace.py skip  --task T --scope S [--round R] --reason R [--considered C]
-  python -I reason_trace.py report --task T [--tasks A.json]
+  python -I reason_trace.py invalidate --task T (--scope S | --assumption A) --reason R [--round R]
+  python -I reason_trace.py report --task T [--tasks A.json] [--format text|json]
   python -I reason_trace.py gaps   --task T [--tasks A.json] [--format text|json]
 
 Kinds: explore | select | execute | audit | checker | probe | retry (default: execute).
 Rules: done requires --evidence; failure/partial require --lesson (>=10 chars);
-skip requires --reason (>=10 chars); --assumption requires --because.
+skip/invalidate require --reason (>=10 chars); --assumption requires --because.
 report/gaps exit 0 always. A reasoning run without a closed trace is treated as not run.
 """
 import json
@@ -26,7 +27,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-EVENTS = ("trace_start", "trace_step", "trace_done", "trace_skip")
+EVENTS = ("trace_start", "trace_step", "trace_done", "trace_skip", "trace_invalidate")
 OUTCOMES = ("success", "failure", "partial")
 KINDS = ("explore", "select", "execute", "audit", "checker", "probe", "retry")
 DEFAULT_TRACE = "reason_traces.jsonl"
@@ -74,6 +75,10 @@ def parse_kv(args: list) -> dict:
     return out
 
 
+def _map_outcome(outcome: str) -> str:
+    return {"success": "DONE-SUCCESS", "partial": "PARTIAL", "failure": "FAILED"}.get(outcome, "UNFINISHED")
+
+
 def scope_states(task: str, recs: list) -> dict:
     states: dict = {}
     for r in recs:
@@ -81,38 +86,70 @@ def scope_states(task: str, recs: list) -> dict:
             continue
         s = r.get("scope", "?")
         st = states.setdefault(s, {"started": False, "outcomes": [], "lessons": [],
-                                   "evidence": [], "skipped": None})
+                                   "evidence": [], "skipped": None, "assumptions": [],
+                                   "latest_event": "", "latest_outcome": ""})
         ev = r.get("event")
+        st["latest_event"] = ev
         if ev == "trace_start":
             st["started"] = True
+            st["latest_outcome"] = ""
+        elif ev == "trace_step":
+            if r.get("assumption"):
+                st["assumptions"].append({
+                    "assumption": r["assumption"],
+                    "because": r.get("because", ""),
+                    "would_change_if": r.get("would-change-if", ""),
+                })
         elif ev == "trace_done":
-            st["outcomes"].append(r.get("outcome"))
+            o = r.get("outcome", "")
+            st["outcomes"].append(o)
+            st["latest_outcome"] = o
             if r.get("lesson"):
                 st["lessons"].append(r["lesson"])
             if r.get("evidence"):
                 st["evidence"].append(r["evidence"])
         elif ev == "trace_skip":
             st["skipped"] = r.get("reason", "")
+            st["latest_outcome"] = "skipped"
+        elif ev == "trace_invalidate":
+            st["latest_outcome"] = "invalidated"
+            if r.get("reason"):
+                st["lessons"].append(f"invalidated: {r['reason']}")
     result = {}
     for s, st in states.items():
-        if "success" in st["outcomes"]:
+        ev, lo = st["latest_event"], st["latest_outcome"]
+        if ev == "trace_invalidate" or lo == "invalidated":
+            state = "FAILED"
+        elif ev == "trace_start":
+            state = "UNFINISHED"
+        elif ev == "trace_step":
+            state = _map_outcome(lo) if lo in ("success", "partial", "failure") else "UNFINISHED"
+        elif lo == "success":
             state = "DONE-SUCCESS"
-        elif "partial" in st["outcomes"]:
+        elif lo == "partial":
             state = "PARTIAL"
-        elif "failure" in st["outcomes"]:
+        elif lo == "failure":
             state = "FAILED"
         elif st["skipped"]:
             state = "SKIPPED"
-        elif st["started"]:
-            state = "UNFINISHED"
         else:
             state = "UNFINISHED"
         result[s] = {"state": state, **st}
     return result
 
 
-def cmd_report(task: str, recs: list, items) -> int:
+def cmd_report(task: str, recs: list, items, fmt: str = "text") -> int:
     states = scope_states(task, recs)
+    if fmt == "json":
+        checklist = []
+        if items is not None:
+            for it in items:
+                iid = it.get("id", "?")
+                cur = states.get(iid, {}).get("state", "NEVER-STARTED")
+                checklist.append({"id": iid, "state": cur, "done": cur == "DONE-SUCCESS"})
+        print(json.dumps({"task": task, "scopes": states, "checklist": checklist},
+                         ensure_ascii=False, indent=2))
+        return 0
     print(f"[reason-trace] coverage for task '{task}': {len(states)} traced scopes")
     for s in sorted(states):
         st = states[s]
@@ -162,9 +199,43 @@ def cmd_gaps(task: str, recs: list, items, fmt: str) -> int:
     return 0
 
 
+def cmd_invalidate(task: str, trace_path: Path, kv: dict) -> int:
+    reason = kv.get("reason", "")
+    if len(reason.strip()) < 10:
+        return err("invalidate requires --reason R (>=10 chars).")
+    target_scope = kv.get("scope", "")
+    target_assumption = kv.get("assumption", "")
+    if not target_scope and not target_assumption:
+        return err("invalidate requires --scope S or --assumption A.")
+    round_ = kv.get("round", "-")
+    scopes: list[str] = []
+    if target_scope:
+        scopes.append(target_scope)
+    if target_assumption:
+        recs = load_traces(trace_path)
+        needle = target_assumption.strip().lower()
+        for s, st in scope_states(task, recs).items():
+            if any(needle in a.get("assumption", "").lower() for a in st.get("assumptions", [])):
+                if s not in scopes:
+                    scopes.append(s)
+    if not scopes:
+        print(f"[reason-trace] WARN: no scopes matched assumption '{target_assumption}' for task '{task}'.")
+        return 0
+    for s in scopes:
+        rec = {
+            "ts": now(), "task": task, "scope": s, "round": round_,
+            "event": "trace_invalidate", "reason": reason,
+        }
+        if target_assumption:
+            rec["assumption"] = target_assumption
+        append(trace_path, rec)
+    print(f"[reason-trace] OK: invalidated {len(scopes)} scope(s): {', '.join(scopes)}.")
+    return 0
+
+
 def main() -> int:
     if len(sys.argv) < 2 or sys.argv[1] not in (
-            "start", "step", "done", "skip", "report", "gaps"):
+            "start", "step", "done", "skip", "invalidate", "report", "gaps"):
         print(__doc__)
         return 2
     action = sys.argv[1]
@@ -188,9 +259,13 @@ def main() -> int:
                 print(f"[reason-trace] tasks file is not valid JSON: {exc}")
                 return 2
             items = data.get("items", []) if isinstance(data, dict) else data
+        fmt = kv.get("format", "text")
         if action == "report":
-            return cmd_report(task, recs, items)
-        return cmd_gaps(task, recs, items, kv.get("format", "text"))
+            return cmd_report(task, recs, items, fmt)
+        return cmd_gaps(task, recs, items, fmt)
+
+    if action == "invalidate":
+        return cmd_invalidate(task, trace_path, kv)
 
     scope = kv.get("scope", "")
     if not scope:

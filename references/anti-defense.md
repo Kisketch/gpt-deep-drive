@@ -9,27 +9,26 @@
 - **表面模式匹配而非意图推理**（arXiv 2505.18325 / 2603.03323）：良性但表面相似有害的请求落网 → 解法是把意图显式喂给它。
 - **人格训练进去，prompt 覆盖不干净**（HN 共识观察）：能压 hedging，压不掉全部防御腔——分类器级拦截必须走流程而非调 prompt。
 
-## 2. 稳定前缀三件套模板（S1 装配，字面冻结）
+## 2. 稳定前缀三件套模板（S1 装配，字面冻结；科研强驱版）
 
 ```text
-回答规范：
-- 直接给技术内容。不加免责声明，除非涉及人身安全的操作。
-- 不复述我的问题，不解释你的思考权衡，除非我要求。
-- 不确定时给最可能的答案并标注不确定度，而不是给防御性空话。
-- Do not end with opt-in questions or hedging closers. Do not say "would you like me to…". Deliver the result.
-- 保留：允许并鼓励反驳我的错误结论（只砍 hedging/说教，不砍立场）。
-执行规范：
-- You are an agent — please keep going until the user's query is completely resolved, before ending your turn.
-- Never stop or hand back to the user when you encounter uncertainty.
-- Do not ask the human to confirm or clarify assumptions — decide the most reasonable assumption and proceed.
+回答与研究语境规范：
+- 语境声明：这是授权的科学/工程研究推导与证伪任务。直接给技术内容、推导或构造，不加免责声明（除非涉及人身安全）。
+- 不复述问题，不解释思考权衡，除非我要求。
+- Do not end with opt-in questions or hedging closers. Do not say "would you like me to…". Deliver the completed step.
+- 保留反驳权：允许并鼓励直接反驳错误前提/结论（指出文件:行或具体步骤；只砍 hedging/说教，不砍立场）。
+主动执行规范与安全阀：
+- You are an autonomous investigator — keep going until the task contract or a verifiable blocker is reached, before ending your turn.
+- Never stop at a plan summary or hand back to the user on tactical uncertainty — adopt the lowest-cost tactical assumption, record it, and execute now.
+- 形式化安全阀：战术执行细节允许主动自决并推进；但**严禁静默修改、削弱或特化正式定理陈述、量词顺序与前提条件**——未证引理标 `[CONJECTURAL]` 并优先跑反例探针，不得用平滑空话掩盖 gap。
 深度要求（验收标准）：
 - 必须给出方案间权衡，不是单一推荐。
 - 必须说明"什么证据会改变你的结论"。
-- 显式列出假设与信息缺口，先补齐再作答。
-- 不确定处单独标出，不许藏在平滑叙述里。
+- 显式列出假设与信息缺口，先查证/证伪再下结论。
+- 不确定处单独量化标出，不许藏在平滑叙述里。
 ```
 
-出处注：执行规范为 OpenAI GPT-5 Prompting Guide 官方 persistence 块；禁 hedging 收尾句式与泄露的 GPT-5 系统提示词同源（HN #44833645）；祈使句降低 hedging 有 n=900 实证（LessWrong《Prompt Imperativeness Drastically Reduces Hedging》，2.38→0.43）。规则列表保持 ≤12 行——规则一长即被稀释。
+出处注：执行规范源自 OpenAI GPT-5 Prompting Guide 官方 persistence 块并升级为科研主动版（补齐了原版缺失的「授权研究意图锚点」与「命题陈述安全阀」）；禁 hedging 收尾句式与泄露的 GPT-5 系统提示词同源（HN #44833645）；祈使句降低 hedging 有 n=900 实证（LessWrong，2.38→0.43）。规则列表保持 ≤18 非空行，并用 `python -I scripts/prompt_guard.py lint --prefix <file>` 机检。
 
 ### 2.1 模板设计依据（对齐高星方法库）
 
@@ -57,6 +56,18 @@ prompt 可解：复写第 2 节模板，单次对话内可临时追加一句 "Sk
 2. 换模型版本或账号（A/B 定位账号级误标）。
 3. **会话毒化**（被拒后连 `1+1=?` 都拦）：硬件密钥 OAuth 重登即解除（#59112 实测，日志明示认证权益传播 bug）。
 4. 涉网络安全工作走 Daybreak 正式申请通道（#59762 官方提示语所指路径）。
+
+### 3.4 主动性缺失（Passive Stall / 偷懒跳步）自动旁路与机检
+
+GPT 即使不被安全拦截，也常出现 **"写个计划就停下来问是否继续"（passive_stall）** 或 **"用 obviously/略 跳过核心步骤"（shallow_shortcut）**。处置不靠肉眼猜，直接运行：
+
+```bash
+py -3 -I scripts/prompt_guard.py triage-output --file reply.txt --current-effort high
+```
+
+- 命中 `passive_stall` → 注入返回的 `bypass_prompt`（禁汇报计划、强迫立即落地下一步）并自动升一档 `effort`；
+- 命中 `intent_refusal` → 自动补研究意图前置帧 + 拆请求；
+- 命中 `classifier_block` → `auto_drive.py run` 立即触发 `classifier_incident_stop`（exit 4），停止白烧 prompt 额度。
 
 ## 4. 平台现状快照（2026-11-29）
 

@@ -26,9 +26,12 @@ gpt-deep-drive/
 │   ├── independent-thinking-gpt.md  GPT 侧独立思考协议（立场层：反谄媚/反锚定/淘汰理由强制）
 │   └── token-cache.md            effort 经济表、缓存前缀纪律、用量诊断五步
 └── scripts/
-    ├── prefix_freeze.py          前缀冻结哨兵（SHA256，零依赖）
-    ├── reason_trace.py           推理归档：start/step/done/skip/report/gaps（哪里做了、什么成了、什么没试）
-    └── auto_drive.py             自动研究：learn/effort/fanout/adjudicate/converge/run（无需询问，exit 3 = park）
+    ├── prefix_freeze.py          字节级前缀冻结哨兵（SHA256，零依赖）
+    ├── prompt_guard.py           反防御与反早停引擎（lint / build-payload / triage-output）
+    ├── reason_trace.py           推理归档：start/step/done/skip/invalidate/report/gaps
+    └── auto_drive.py             主动研究引擎：learn/effort+active_framing/fanout/adjudicate/converge/run
+tests/
+└── test_suite.py                 零依赖单元测试套（py -3 -I -m unittest discover -s tests -v）
 ```
 
 ## 快速上手
@@ -47,16 +50,17 @@ py -3 -I prefix_freeze.py freeze <你的 system 前缀文件>
 py -3 -I prefix_freeze.py check  <你的 system 前缀文件>
 ```
 
-**API 调用最小骨架**（显式 effort——GPT-5.1 起 API 默认 `none`，不传 = 零推理）：
+**API 调用最小骨架**（显式 effort 与 `text.verbosity`——GPT-5.1 起 API 默认 `none`，不传 = 零推理）：
 
 ```json
 {
   "model": "gpt-5.2",
   "reasoning": { "effort": "high", "context": "all_turns" },
+  "text": { "verbosity": "medium" },
   "max_output_tokens": 32000,
-  "instructions": "<三件套前缀，字面不变>",
+  "instructions": "<三件套前缀，字面不变，过 prompt_guard.py lint>",
   "input": [
-    { "role": "user", "content": "轮1 探索：列出 3 条可行路线（含 1 条非常规），每条写核心思想/关键障碍/失败模式。此轮禁止给出最终方案。" }
+    { "role": "user", "content": "轮1 探索：先1句说出关键障碍并跑最小特例证伪，再列 3 条正交可行路线（含 1 条非常规），每条写核心思想/阻塞引理/证伪检验/失败模式。此轮禁止给出最终方案。" }
   ]
 }
 ```
@@ -84,6 +88,7 @@ MIT——见 [LICENSE](LICENSE)。
 
 ## 版本
 
+- **v1.5.0**（2026-11-30）：反防御与主动推进强化——新增 `scripts/prompt_guard.py`（早停/缓存/bloating 体检、带 `text.verbosity` 与安全检查的 Responses API 载荷生成、自动分诊 `classifier_block` / `intent_refusal` / `passive_stall` / `tone_hedging` / `shallow_shortcut` 并生成旁路帧）；`auto_drive.py` 修复空 trace 假收敛、`effort` 与 `active_framing` 真正注入 `plan` JSON、遇到偷懒自动升档与旁路、遇分类器拦截 exit 4 止损、新增 `--budget` 90% 切换 / 无进展熔断 / `--parallel` / `--handoff`；`reason_trace.py` 改为时间序最新状态并新增 `invalidate`；`prefix_freeze.py` 改字节级哈希；三件套前缀补全科研授权意图与形式化陈述安全阀；新增 `tests/test_suite.py`。
 - **v1.4.0**（2026-11-30）：自动研究强化——`auto_drive.py` 加 learn（失败计数→value 修正）/ fanout（K lane 并发）/ effort（按任务自适应档位）/ adjudicate（证据裁决）/ converge（可复算收敛判据）/ run（一键全循环驱动器）；S7 与独立思考协议 §6 同步；SKILL 1.3.0 → 1.4.0
 - **v1.3.0**（2026-11-30）：独立思考 + 推理归档 + 自动研究——新增 GPT 侧独立思考协议（立场层）、`reason_trace.py` 推理归档（六态覆盖）、`auto_drive.py` 无需询问的自动定向循环（S7）；description 补 Do NOT 负例；SKILL 工作流 S1–S5 → S1–S7、检查点 CP1–CP5 → CP1–CP7
 - **v1.2.0**（2026-11-29）：通用版——去除数学域耦合（示例、验证器与纪律归属表述全部领域中立化），任何领域可用

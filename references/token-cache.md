@@ -14,9 +14,9 @@
 
 经济规则：
 - **GPT-5 代 high 以上加档收益递减**（ValsAI：high 以上只有成本没有收益）→ 省下的预算投并行候选（3x solutions）与外部验证，不投 max。
-- **API 默认 none（GPT-5.1+，Simon Willison 证实）**：不传 effort = 零推理 token。任何调用显式传参（CP1）。
+- **API 默认 none（GPT-5.1+，Simon Willison 证实）**：不传 effort = 零推理 token；但注意**部分高阶推理型号（如 GPT-6 Astra/Sol）会直接拒绝 `effort="none"`（返回 HTTP 400）**。统一用 `scripts/prompt_guard.py build-payload` 生成校验后的请求载荷（CP1）。
 - **预留 ≥25,000 tokens** 给推理+输出（官方 Reasoning Best Practices）。
-- 要长答案调 `verbosity`，要深思考调 `effort`——两个独立参数（官方 GPT-5 Prompting Guide）。
+- 要长答案调 **`text.verbosity`**（Responses API 完整路径：`{"text": {"verbosity": "low|medium|high"}}`），要深思考调 **`reasoning.effort`**——两个独立参数（官方 GPT-5 Prompting Guide）。
 - 日常 medium 足够的场景用 medium：r/ChatGPTCoding 共识——省额度且结果不降。
 
 ## 2. 缓存前缀纪律（S1 字面冻结的机制依据）
