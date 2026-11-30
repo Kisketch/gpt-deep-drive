@@ -28,7 +28,7 @@ gpt-deep-drive/
 └── scripts/
     ├── prefix_freeze.py          Prefix freeze sentinel (SHA256, zero dependencies)
     ├── reason_trace.py           Reasoning archive: start/step/done/skip/report/gaps (what ran, what worked, what is untouched)
-    └── auto_drive.py             Auto-direction: candidates/decide/log-decision (no-ask loop, exit 3 = park)
+    └── auto_drive.py             Auto-research: learn/effort/fanout/adjudicate/converge/run (no-ask loop, exit 3 = park)
 ```
 
 ## Quick start
@@ -86,6 +86,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Version history
 
+- **v1.4.0** (2026-11-30): auto-research reinforcement — `auto_drive.py` gains learn (fail counts → value deltas) / fanout (K-lane concurrency) / effort (task-adaptive tiering) / adjudicate (evidence verdicts) / converge (recomputable stop rule) / run (one-command loop driver); S7 and protocol §6 synced; SKILL 1.3.0 → 1.4.0.
 - **v1.3.0** (2026-11-30): independent thinking + reasoning archive + auto-research — new GPT-side independent-thinking protocol (stance layer), `reason_trace.py` reasoning archive (six-state coverage), `auto_drive.py` no-ask auto-direction loop (S7); description gains Do-NOT exclusions; workflow S1–S5 → S1–S7, checkpoints CP1–CP5 → CP1–CP7.
 - **v1.2.0** (2026-11-29): general-purpose edition — removed math-domain coupling (examples, verifier wording, and ownership of domain discipline are now domain-neutral); usable in any field.
 - **v1.1.0** (2026-11-29): optimized against the anthropics/skills conventions, the DAIR.AI technique library (ToT / self-consistency / step-back / CoVe), and LangGPT structured-prompt principles; added the freeze-sentinel script and quick-start example.

@@ -53,3 +53,19 @@ GPT 侧差异（adaptive 捷径、tool 型直奔首解、thinking token 不报�
 每轮四轮制留下：3 条路线、每条淘汰理由、执行中核验过的前提、CoVe 问题与独立答案、
 所有分歧原文、assumption 三件套。落盘位置 = `scripts/reason_trace.py` 的 trace 档案；
 没有留痕的决策视为没做。下轮定向（S7 DECIDE）只读档案，不读记忆。
+
+## 6. S7 学习循环接口（learn + fanout + effort + adjudicate + converge + run）
+
+- **LEARN**：`auto_drive.py learn` 把每 scope 的失败次数/部分成功/last lesson 变成 value 修正
+  （同 scope 失败 ≥3 次大幅降权并强制换打法，1–2 次降一档按 lesson 重试）。lesson 是可计算输入。
+- **FANOUT**：一轮开 K 个 lane（默认 2–3），各占预算切片并行推进；lane 之间只共享冻结前缀与 trace 文件。
+- **EFFORT**：`auto_drive.py effort --kind K` 按任务定档（证明/数学/high 起步，长程/xhigh，检索-格式化/low）；
+  上轮失败升一档 + 换 framing，两连成功降一档省额度；档位决定写进 trace，可审计，禁手动拍脑袋。
+- **ADJUDICATE**：`auto_drive.py adjudicate` 按证据裁决（success+证据=WIN，partial+证据=CONTINUE，
+  failure=LOSE，缺失=DISCARD）；首个 WIN 采纳，否则首个 CONTINUE，否则全弃并记 lesson；
+  输 lane 的 lesson 回灌下轮 LEARN——输掉的 lane 是数据，不是浪费。
+- **CONVERGE**：`auto_drive.py converge --window K` 无缺口+有成功=推进，无 trace=park，否则继续；
+  判据可从档案复算，不是感觉。
+- **RUN**：`auto_drive.py run` 一键跑完 learn→gaps→candidates→decide→fanout→effort→execute→
+  adjudicate→log→converge 循环；`--execute` hook 接实际执行（收 JSON plan，exit 0=成功），
+  不带则只做 dry 规划轮。停机只认：收敛、park（exit 3）、轮数用尽、机器停机——永不等用户。

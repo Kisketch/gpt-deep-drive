@@ -5,7 +5,7 @@ description: >-
   Use when configuring GPT system prompts or effort/verbosity tiers, or when answers turn
   shallow, hedged, or refused. Do NOT use for Claude/Gemini native driving, or for
   domain-subject decisions owned by the caller's domain skill.
-version: 1.3.0
+version: 1.4.0
 last-reviewed: 2026-11-30
 ---
 
@@ -64,8 +64,8 @@ Load when: S3 任何一轮之前，或出现顺从/浅答/锚定时 → referenc
    Load when: 取分流处置 → references/anti-defense.md
 6. **S6 推理归档纪律（哪里做了、哪里没做、成功与否全记录）**：S3 每轮、每次 checker/测试运行、每个候选尝试都走 `reason_trace.py start/step/done/skip`；`done` 必须带证据，失败/部分必须带一句话 lesson，`skip` 必须带理由；assumption 走三件套（assumption/because/would-change-if）。`report` 是覆盖正本，`gaps`（FAILED/PARTIAL/UNFINISHED/SKIPPED/NOT-STARTED）是自动定向的唯一输入——未进档案的缺口视为不存在。
    Load when: 归档读写 → scripts/reason_trace.py（命令与退出码见仓库 README）
-7. **S7 自动研究循环（强化，无需询问，自动定向 + 自动推理）**：缺信息不问用户——走 assumption 协议（定假设→记录→继续）；候选为空不问用户——记 lesson + park（`auto_drive.py decide` exit 3），继续下一项。每轮 GAPS（`reason_trace.py gaps`）→ CANDIDATES（`auto_drive.py candidates`）→ DECIDE（`decide`，value→cost→id 确定性排序，binding）→ EXECUTE（S3 四轮制）→ TRACE（close + `log-decision`）。adaptive 会跳过 Explore，所以排序是**程序**不是自觉：prompt 只负责执行，不负责"决定要不要深想"。停机只认机器停机（预算 cap、无进展熔断），永不等用户。
-   Load when: 自动定向与决策 → scripts/auto_drive.py；协议全文 → references/independent-thinking-gpt.md §4
+7. **S7 自动研究循环（强化学习版：LEARN + 并发扇出 + effort 自适应 + 收敛裁判 + 一键驱动）**：缺信息不问用户——走 assumption 协议（定假设→记录→继续）；候选为空不问用户——记 lesson + park（exit 3），继续下一项。首选一键驱动：`auto_drive.py run --task T --tasks A.json [--rounds N] [--lanes K] [--kind K] [--execute CMD]`（learn→gaps→candidates→decide→fanout→effort→execute→adjudicate→log→converge，循环到收敛/park/轮数用尽）。手动模式：LEARN（`learn` 把失败次数 + lesson 变成 value 修正）→ GAPS → CANDIDATES（带 `--learned`）→ DECIDE（`--fanout K` 并发 lane）→ FANOUT → EFFORT（`effort --kind K` 按任务定档：失败升档+换 framing，两连成功降档省额度）→ EXECUTE（每 lane 一轮 S3 四轮制；effort 档位来自 EFFORT 输出，禁手动拍脑袋）→ ADJUDICATE（证据裁决 WIN/CONTINUE/LOSE/DISCARD；输 lane 的 lesson 回灌下轮 LEARN）→ TRACE → CONVERGE（`converge --window K`：无缺口+有成功=推进，无 trace=park，否则继续）。adaptive 会跳过 Explore，所以排序与档位都是**程序**不是自觉。停机只认机器停机，永不等用户。
+   Load when: 自动定向/学习/档位/裁决/收敛/一键驱动 → scripts/auto_drive.py；协议全文 → references/independent-thinking-gpt.md §4/§6
 
 ## 快装示例（Examples beat rules——可直接照抄的最小闭环）
 
@@ -94,7 +94,7 @@ Load when: S3 任何一轮之前，或出现顺从/浅答/锚定时 → referenc
 - **CP4** 分类器级拦截未消耗任何 prompt 调整尝试（直接走事故流程——调 prompt 对分类器无效）
 - **CP5** 长会话中间结论已落盘或 compaction（防 Lost in the Middle）
 - **CP6** 每一轮/每次 checker 运行都有 closed trace（成功带证据，失败带 lesson，跳过带理由）；report 无静默缺口
-- **CP7** S7 循环中零用户提问（assumption 协议 + exit 3 park 覆盖全部缺信息/空候选分支）；每次 DECIDE 有 log-decision 记录
+- **CP7** S7 循环中零用户提问（assumption 协议 + exit 3 park 覆盖全部缺信息/空候选分支）；每次 DECIDE 有 log-decision 记录；effort 档位来自 `effort` 子命令输出（禁手动定档）；并发 lane 有 adjudicate 裁决记录；收敛判断可从 trace 复算
 
 ## 常见坑速查
 

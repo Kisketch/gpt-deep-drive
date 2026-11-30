@@ -28,7 +28,7 @@ gpt-deep-drive/
 └── scripts/
     ├── prefix_freeze.py          前缀冻结哨兵（SHA256，零依赖）
     ├── reason_trace.py           推理归档：start/step/done/skip/report/gaps（哪里做了、什么成了、什么没试）
-    └── auto_drive.py             自动定向：candidates/decide/log-decision（无需询问，exit 3 = park）
+    └── auto_drive.py             自动研究：learn/effort/fanout/adjudicate/converge/run（无需询问，exit 3 = park）
 ```
 
 ## 快速上手
@@ -84,6 +84,7 @@ MIT——见 [LICENSE](LICENSE)。
 
 ## 版本
 
+- **v1.4.0**（2026-11-30）：自动研究强化——`auto_drive.py` 加 learn（失败计数→value 修正）/ fanout（K lane 并发）/ effort（按任务自适应档位）/ adjudicate（证据裁决）/ converge（可复算收敛判据）/ run（一键全循环驱动器）；S7 与独立思考协议 §6 同步；SKILL 1.3.0 → 1.4.0
 - **v1.3.0**（2026-11-30）：独立思考 + 推理归档 + 自动研究——新增 GPT 侧独立思考协议（立场层）、`reason_trace.py` 推理归档（六态覆盖）、`auto_drive.py` 无需询问的自动定向循环（S7）；description 补 Do NOT 负例；SKILL 工作流 S1–S5 → S1–S7、检查点 CP1–CP5 → CP1–CP7
 - **v1.2.0**（2026-11-29）：通用版——去除数学域耦合（示例、验证器与纪律归属表述全部领域中立化），任何领域可用
 - **v1.1.0**（2026-11-29）：按 anthropics/skills 规范、DAIR.AI 方法库（ToT/self-consistency/step-back/CoVe）、LangGPT 结构化原则优化；新增冻结哨兵脚本与快装示例
