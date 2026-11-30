@@ -19,13 +19,16 @@
 
 ```text
 gpt-deep-drive/
-├── SKILL.md                      工作流 S1–S5 + 检查点 CP1–CP5 + 快装示例
+├── SKILL.md                      工作流 S1–S7 + 检查点 CP1–CP7 + 快装示例
 ├── references/
 │   ├── anti-defense.md           低防御配置、三件套全文模板、被拒分流处置
 │   ├── expansive-thinking.md     分轮制、技术谱系映射（ToT/self-consistency/step-back/CoVe）、失效点
+│   ├── independent-thinking-gpt.md  GPT 侧独立思考协议（立场层：反谄媚/反锚定/淘汰理由强制）
 │   └── token-cache.md            effort 经济表、缓存前缀纪律、用量诊断五步
 └── scripts/
-    └── prefix_freeze.py          前缀冻结哨兵（SHA256，零依赖）
+    ├── prefix_freeze.py          前缀冻结哨兵（SHA256，零依赖）
+    ├── reason_trace.py           推理归档：start/step/done/skip/report/gaps（哪里做了、什么成了、什么没试）
+    └── auto_drive.py             自动定向：candidates/decide/log-decision（无需询问，exit 3 = park）
 ```
 
 ## 快速上手
@@ -81,6 +84,7 @@ MIT——见 [LICENSE](LICENSE)。
 
 ## 版本
 
+- **v1.3.0**（2026-11-30）：独立思考 + 推理归档 + 自动研究——新增 GPT 侧独立思考协议（立场层）、`reason_trace.py` 推理归档（六态覆盖）、`auto_drive.py` 无需询问的自动定向循环（S7）；description 补 Do NOT 负例；SKILL 工作流 S1–S5 → S1–S7、检查点 CP1–CP5 → CP1–CP7
 - **v1.2.0**（2026-11-29）：通用版——去除数学域耦合（示例、验证器与纪律归属表述全部领域中立化），任何领域可用
 - **v1.1.0**（2026-11-29）：按 anthropics/skills 规范、DAIR.AI 方法库（ToT/self-consistency/step-back/CoVe）、LangGPT 结构化原则优化；新增冻结哨兵脚本与快装示例
 - **v1.0.0**（2026-11-29）：首版，基于三线社区调研 + 官方文档核实

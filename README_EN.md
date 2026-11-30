@@ -19,13 +19,16 @@ A self-contained [Agent Skill](https://github.com/anthropics/skills) (`SKILL.md`
 
 ```text
 gpt-deep-drive/
-├── SKILL.md                      Workflow S1–S5 + checkpoints CP1–CP5 + quick-start example
+├── SKILL.md                      Workflow S1–S7 + checkpoints CP1–CP7 + quick-start example
 ├── references/
 │   ├── anti-defense.md           Low-defense setup, full prefix-trio template, refusal triage
 │   ├── expansive-thinking.md     Staged workflow, technique map (ToT / self-consistency / step-back / CoVe), known failure modes
+│   ├── independent-thinking-gpt.md  GPT-side independent-thinking protocol (stance layer: anti-sycophancy / anti-anchoring / mandatory elimination reasons)
 │   └── token-cache.md            Effort economics, cache prefix discipline, five-step usage diagnostics
 └── scripts/
-    └── prefix_freeze.py          Prefix freeze sentinel (SHA256, zero dependencies)
+    ├── prefix_freeze.py          Prefix freeze sentinel (SHA256, zero dependencies)
+    ├── reason_trace.py           Reasoning archive: start/step/done/skip/report/gaps (what ran, what worked, what is untouched)
+    └── auto_drive.py             Auto-direction: candidates/decide/log-decision (no-ask loop, exit 3 = park)
 ```
 
 ## Quick start
@@ -83,6 +86,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Version history
 
+- **v1.3.0** (2026-11-30): independent thinking + reasoning archive + auto-research — new GPT-side independent-thinking protocol (stance layer), `reason_trace.py` reasoning archive (six-state coverage), `auto_drive.py` no-ask auto-direction loop (S7); description gains Do-NOT exclusions; workflow S1–S5 → S1–S7, checkpoints CP1–CP5 → CP1–CP7.
 - **v1.2.0** (2026-11-29): general-purpose edition — removed math-domain coupling (examples, verifier wording, and ownership of domain discipline are now domain-neutral); usable in any field.
 - **v1.1.0** (2026-11-29): optimized against the anthropics/skills conventions, the DAIR.AI technique library (ToT / self-consistency / step-back / CoVe), and LangGPT structured-prompt principles; added the freeze-sentinel script and quick-start example.
 - **v1.0.0** (2026-11-29): first release, based on the three-track community survey + official documentation verification.
